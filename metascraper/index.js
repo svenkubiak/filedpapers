@@ -2,6 +2,7 @@ const express = require('express');
 const { safeAxios, isAllowedUrl } = require('./ssrf-guard');
 const { startGuardedProxy } = require('./browser-proxy');
 const { fetchImdbMetadata, isImdbUrl } = require('./imdb');
+const { fetchYouTubeMetadata } = require('./youtube');
 const sharp = require('sharp');
 const puppeteer = require('puppeteer-core');
 const metascraperFactory = require('metascraper');
@@ -1045,6 +1046,12 @@ app.get('/preview', async (req, res) => {
       return res.json(imdbMetadata);
     }
 
+    const youtubeMetadata = await fetchYouTubeMetadata(fetchUrl, validateImageUrl, lang);
+    if (youtubeMetadata?.title) {
+      applyUrlFallbacks(youtubeMetadata, fetchUrl);
+      return res.json(youtubeMetadata);
+    }
+
     let html = null;
     let htmlValidationFailed = true;
     let lastHtml = null;
@@ -1087,6 +1094,7 @@ app.get('/preview', async (req, res) => {
           if (hasAllRequiredMetadata(bestMetadata)) break;
           if (isGoogleMapsUrl(fetchUrl) && getGoogleMapsImageScore(bestMetadata.image) >= 100) break;
         } catch (error) {
+          console.log(`HTML fetch failed for ${fetchUrl}: ${error.message}`);
         }
       }
 

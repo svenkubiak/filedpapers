@@ -1,8 +1,9 @@
 FROM node:26-trixie-slim
 
+# YouTube's response headers vary by user agent and often exceed Node's 16KB default.
 ENV NODE_ENV=production \
     PORT=3000 \
-    NODE_OPTIONS="--max-old-space-size=384" \
+    NODE_OPTIONS="--max-old-space-size=384 --max-http-header-size=131072" \
     CHROME_BIN=/usr/bin/chromium \
     PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
