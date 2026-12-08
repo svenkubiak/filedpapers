@@ -3,6 +3,15 @@ const { safeAxios, isAllowedUrl } = require('./ssrf-guard');
 const { startGuardedProxy } = require('./browser-proxy');
 const { fetchImdbMetadata, isImdbUrl } = require('./imdb');
 const { fetchYouTubeMetadata } = require('./youtube');
+const {
+  isGoogleMapsUrl,
+  isGoogleMapsShortUrl,
+  extractGoogleMapsPlaceNameFromUrl,
+  extractGoogleMapsSearchQuery,
+  googleMapsSearchUrl,
+  shouldReplaceGoogleMapsImage,
+  hasSettledGoogleMapsImage
+} = require('./google-maps');
 const sharp = require('sharp');
 const puppeteer = require('puppeteer-core');
 const metascraperFactory = require('metascraper');
@@ -254,15 +263,6 @@ const resolveFinalUrl = async (url) => {
   }
 };
 
-const isGoogleMapsUrl = (url) => {
-  try {
-    const urlObj = new URL(url);
-    return urlObj.hostname.includes('google.') && urlObj.pathname.includes('/maps/');
-  } catch (e) {
-    return false;
-  }
-};
-
 const parseMastodonUrl = (url) => {
   try {
     const urlObj = new URL(url);
@@ -306,7 +306,8 @@ const stripHtml = (html) => {
 
 const getUserAgentsForUrl = (url) => {
   if (isGoogleMapsUrl(url)) {
-    return [...GOOGLE_MAPS_USER_AGENTS, ...USER_AGENTS];
+    // A browser user agent gets a static map centered on the request IP.
+    return [...GOOGLE_MAPS_USER_AGENTS, USER_AGENTS[0], USER_AGENTS[1]];
   }
   return USER_AGENTS;
 };
@@ -344,23 +345,6 @@ const cleanAmazonTitle = (title) => {
   return withoutPrefix && !isGenericAmazonTitle(withoutPrefix) ? withoutPrefix : cleaned;
 };
 
-const isGenericGoogleMapsImage = (imageUrl) => {
-  return imageUrl && imageUrl.includes('maps/about/images/icons/maps_');
-};
-
-const isGoogleMapsStaticMapImage = (imageUrl) => {
-  return imageUrl && imageUrl.includes('/maps/api/staticmap');
-};
-
-const getGoogleMapsImageScore = (imageUrl) => {
-  if (!imageUrl) return -1;
-  if (isGenericGoogleMapsImage(imageUrl)) return 0;
-  if (/googleusercontent\.com\/(gps-cs-s|gpms-cs-s|p\/)/.test(imageUrl)) return 100;
-  if (imageUrl.includes('googleusercontent.com')) return 50;
-  if (isGoogleMapsStaticMapImage(imageUrl)) return 10;
-  return 20;
-};
-
 const addGoogleMapsImageCandidate = (candidates, url, baseUrl) => {
   const resolvedUrl = resolveUrl(url, baseUrl);
   if (resolvedUrl) candidates.add(resolvedUrl);
@@ -379,12 +363,12 @@ const collectGoogleMapsImageCandidates = (html, baseUrl, seedImage) => {
 
 const resolveGoogleMapsImage = async (html, baseUrl, currentImage) => {
   const candidates = collectGoogleMapsImageCandidates(html, baseUrl, currentImage);
-  let bestImage = currentImage;
-  let bestScore = getGoogleMapsImageScore(currentImage);
+  let bestImage = null;
+  let bestScore = -1;
 
   for (const candidate of candidates) {
-    const score = getGoogleMapsImageScore(candidate);
-    if (score <= bestScore) continue;
+    const score = getGoogleMapsImageScore(candidate, baseUrl);
+    if (!hasSettledGoogleMapsImage(candidate, baseUrl) || score <= bestScore) continue;
 
     if (await getImageDimensions(candidate)) {
       bestImage = candidate;
@@ -392,23 +376,7 @@ const resolveGoogleMapsImage = async (html, baseUrl, currentImage) => {
     }
   }
 
-  return isGenericGoogleMapsImage(bestImage) ? null : bestImage;
-};
-
-const shouldReplaceGoogleMapsImage = (currentImage, nextImage) => {
-  if (!nextImage || isGenericGoogleMapsImage(nextImage)) return false;
-  return getGoogleMapsImageScore(nextImage) > getGoogleMapsImageScore(currentImage);
-};
-
-const extractGoogleMapsPlaceNameFromUrl = (url) => {
-  try {
-    const match = url.match(/\/maps\/place\/([^/@?]+)/);
-    if (match) {
-      return cleanText(decodeURIComponent(match[1].replace(/\+/g, ' ')));
-    }
-  } catch (e) {
-  }
-  return null;
+  return bestImage;
 };
 
 const extractGoogleMapsMetadataFromHtml = (html) => {
@@ -603,7 +571,7 @@ const enhanceMetadataForSite = (metadata, url, html) => {
         metadata.title = embeddedMetadata.title;
       }
     }
-    if (isGenericGoogleMapsImage(metadata.image)) {
+    if (metadata.image && !hasSettledGoogleMapsImage(metadata.image, url)) {
       metadata.image = null;
     }
   }
@@ -765,7 +733,7 @@ const mergeMetadata = (best, next, url) => {
   }
 
   if (isGoogleMapsUrl(url)) {
-    if (shouldReplaceGoogleMapsImage(best.image, next.image)) {
+    if (shouldReplaceGoogleMapsImage(best.image, next.image, url)) {
       best.image = next.image;
     }
   } else if (next.image && !best.image) {
@@ -781,6 +749,35 @@ const mergeMetadata = (best, next, url) => {
 
 const hasAllRequiredMetadata = (metadata) => {
   return metadata.title && metadata.image && metadata.domain;
+};
+
+const metadataReady = (metadata, pageUrl) => {
+  if (isGoogleMapsUrl(pageUrl)) return hasSettledGoogleMapsImage(metadata.image, pageUrl);
+  return hasAllRequiredMetadata(metadata);
+};
+
+const fetchGoogleMapsSearchMetadata = async (query, lang) => {
+  const searchUrl = googleMapsSearchUrl(query);
+  if (!isAllowedUrl(searchUrl)) return null;
+
+  try {
+    const response = await safeAxios.get(searchUrl, {
+      headers: {
+        'User-Agent': GOOGLE_MAPS_USER_AGENTS[0],
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': `${lang},en;q=0.8,*;q=0.5`,
+        'Accept-Encoding': 'gzip, deflate, br'
+      },
+      timeout: 15000,
+      maxRedirects: 5
+    });
+
+    if (typeof response.data !== 'string') return null;
+    return extractFromHtml(searchUrl, response.data);
+  } catch (error) {
+    console.log(`Google Maps search preview failed: ${error.message}`);
+    return null;
+  }
 };
 
 const launchBrowser = async () => {
@@ -1029,6 +1026,14 @@ app.get('/preview', async (req, res) => {
       }
     }
 
+    if (isGoogleMapsShortUrl(fetchUrl)) {
+      const resolvedUrl = await resolveFinalUrl(fetchUrl);
+      if (resolvedUrl && resolvedUrl !== fetchUrl && isAllowedUrl(resolvedUrl) && isGoogleMapsUrl(resolvedUrl)) {
+        console.log(`Resolved Google Maps short URL: ${fetchUrl} -> ${resolvedUrl}`);
+        fetchUrl = resolvedUrl;
+      }
+    }
+
     const isAmazon = isAmazonUrl(fetchUrl);
     const isMastodon = Boolean(parseMastodonUrl(fetchUrl));
 
@@ -1058,7 +1063,7 @@ app.get('/preview', async (req, res) => {
 
     if (!isMastodon) {
       for (const userAgent of getUserAgentsForUrl(fetchUrl)) {
-        if (hasAllRequiredMetadata(bestMetadata)) break;
+        if (metadataReady(bestMetadata, fetchUrl)) break;
 
         try {
           const axiosResponse = await safeAxios.get(fetchUrl, {
@@ -1091,10 +1096,20 @@ app.get('/preview', async (req, res) => {
           lastHtml = htmlData;
           bestMetadata = mergeMetadata(bestMetadata, await extractFromHtml(fetchUrl, htmlData), fetchUrl);
 
-          if (hasAllRequiredMetadata(bestMetadata)) break;
-          if (isGoogleMapsUrl(fetchUrl) && getGoogleMapsImageScore(bestMetadata.image) >= 100) break;
+          if (metadataReady(bestMetadata, fetchUrl)) break;
         } catch (error) {
           console.log(`HTML fetch failed for ${fetchUrl}: ${error.message}`);
+        }
+      }
+
+      if (isGoogleMapsUrl(fetchUrl) && !hasSettledGoogleMapsImage(bestMetadata.image, fetchUrl)) {
+        const query = extractGoogleMapsSearchQuery(fetchUrl);
+        if (query) {
+          console.log(`Google Maps preview had no usable image for ${fetchUrl}, trying search`);
+          const searchMetadata = await fetchGoogleMapsSearchMetadata(query, lang);
+          if (searchMetadata?.image && shouldReplaceGoogleMapsImage(bestMetadata.image, searchMetadata.image, fetchUrl)) {
+            bestMetadata.image = searchMetadata.image;
+          }
         }
       }
 
