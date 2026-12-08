@@ -9,6 +9,7 @@ const {
   extractGoogleMapsPlaceNameFromUrl,
   extractGoogleMapsSearchQuery,
   googleMapsSearchUrl,
+  getGoogleMapsImageScore,
   shouldReplaceGoogleMapsImage,
   hasSettledGoogleMapsImage
 } = require('./google-maps');
@@ -354,7 +355,7 @@ const collectGoogleMapsImageCandidates = (html, baseUrl, seedImage) => {
   const candidates = new Set();
   addGoogleMapsImageCandidate(candidates, seedImage, baseUrl);
 
-  for (const match of html.matchAll(/https:\/\/lh3\.googleusercontent\.com\/(?:gps-cs-s|gpms-cs-s|p\/)[^"'\\s]+/g)) {
+  for (const match of html.matchAll(/https:\/\/lh\d\.googleusercontent\.com\/(?!ogw\/)[^"'\\\s<>]+/g)) {
     candidates.add(match[0]);
   }
 

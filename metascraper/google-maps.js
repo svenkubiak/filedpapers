@@ -10,7 +10,6 @@
 const COORD_MATCH_KM = 50;
 const NULL_ISLAND_DEGREES = 1;
 const PLACE_PHOTO_SCORE = 100;
-const OTHER_PHOTO_SCORE = 50;
 const MATCHED_STATIC_MAP_SCORE = 40;
 const UNVERIFIED_STATIC_MAP_SCORE = 10;
 
@@ -160,8 +159,9 @@ const staticMapMatchesPage = (imageUrl, pageUrl) => {
 const getGoogleMapsImageScore = (imageUrl, pageUrl) => {
   if (!imageUrl) return -1;
   if (isGenericGoogleMapsImage(imageUrl)) return 0;
-  if (/googleusercontent\.com\/(gps-cs-s|gpms-cs-s|p\/)/.test(imageUrl)) return PLACE_PHOTO_SCORE;
-  if (imageUrl.includes('googleusercontent.com')) return OTHER_PHOTO_SCORE;
+  // Place photos use several path prefixes (gps-cs-s, grass-cs, p/, ...).
+  // Profile avatars live under /ogw/ and are not a preview of the place.
+  if (/googleusercontent\.com\/(?!ogw\/)/.test(imageUrl)) return PLACE_PHOTO_SCORE;
   if (!isGoogleMapsStaticMapImage(imageUrl)) return 20;
 
   const center = staticMapCenter(imageUrl);

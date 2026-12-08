@@ -79,6 +79,14 @@ describe('google maps preview images', () => {
     assert.strictEqual(getGoogleMapsImageScore(OCEAN, PLACE_ONLY), 0);
     assert.strictEqual(getGoogleMapsImageScore(GOOD, PLACE_ONLY), 10);
     assert.strictEqual(getGoogleMapsImageScore(PHOTO, BERLIN), 100);
+    assert.strictEqual(
+      getGoogleMapsImageScore('https://lh3.googleusercontent.com/grass-cs/abc=w900-h900-p-k-no', BERLIN),
+      100
+    );
+    assert.strictEqual(
+      getGoogleMapsImageScore('https://lh3.googleusercontent.com/ogw/default-user', BERLIN),
+      0
+    );
     assert.strictEqual(getGoogleMapsImageScore('https://www.google.com/maps/about/images/icons/maps_512dp.png', BERLIN), 0);
     assert.strictEqual(getGoogleMapsImageScore(null, BERLIN), -1);
   });
