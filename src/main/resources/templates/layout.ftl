@@ -49,10 +49,11 @@
 
         <nav class="sidebar__nav scroll" id="nav">
             <div class="navlabel">
-                <span>${i18n("layout.nav.library")}</span>
+                <span>${i18n("layout.nav.categories")}</span>
                 <button class="btn btn--quiet btn--icon btn--sm" id="add-category-button" type="button"
-                        aria-label="${i18n("layout.modal.add.category.title")}">
-                    <@icons.icon "plus"/>
+                        aria-label="${i18n("layout.modal.add.category.title")}"
+                        data-tip="${i18n("layout.modal.add.category.title")}" data-place="below">
+                    <@icons.icon "folder-plus"/>
                 </button>
             </div>
 
@@ -133,7 +134,7 @@
     <div class="main">
         <div class="mobar">
             <button class="btn btn--quiet btn--icon" id="burger" type="button"
-                    aria-label="${i18n("layout.nav.library")}">
+                    aria-label="${i18n("layout.nav.categories")}">
                 <@icons.icon "menu"/>
             </button>
             <span class="wordmark__name" style="font-size:18px">Filed Papers<span class="wordmark__dot">.</span></span>

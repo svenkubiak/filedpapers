@@ -608,6 +608,12 @@ a.palette__row:hover svg,
   opacity: 0; pointer-events: none; transition: .13s var(--ease); z-index: 50;
 }
 [data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: none; }
+/* The category control sits at the top of a scrolling pane, so the label opens downward. */
+[data-tip][data-place="below"]::after {
+  bottom: auto; top: calc(100% + 5px); transform: translateY(-3px);
+}
+[data-tip][data-place="below"]:hover::after,
+[data-tip][data-place="below"]:focus-visible::after { transform: none; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
 
 .only-sm { display: none; }
