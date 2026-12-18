@@ -16,9 +16,9 @@
     "metascraper-image": "^6.0.8",
     "metascraper-title": "^6.0.8",
     "metascraper-url": "^6.0.8",
-    "puppeteer-core": "^26.1.0",
+    "puppeteer-core": "^26.3.0",
     "sharp": "^0.35.6",
-    "single-file-cli": "^2.35.0"
+    "single-file-cli": "^2.37.0"
   },
   "overrides": {
     "qs": "6.16.1",
