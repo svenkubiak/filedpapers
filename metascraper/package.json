@@ -8,14 +8,14 @@
     "test": "node --test test/"
   },
   "dependencies": {
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "express": "^5.3.0",
-    "metascraper": "^6.0.9",
-    "metascraper-amazon": "^6.0.9",
-    "metascraper-description": "^6.0.9",
-    "metascraper-image": "^6.0.9",
-    "metascraper-title": "^6.0.9",
-    "metascraper-url": "^6.0.9",
+    "metascraper": "^6.0.11",
+    "metascraper-amazon": "^6.0.11",
+    "metascraper-description": "^6.0.11",
+    "metascraper-image": "^6.0.11",
+    "metascraper-title": "^6.0.11",
+    "metascraper-url": "^6.0.11",
     "puppeteer-core": "^26.3.0",
     "sharp": "^0.35.6",
     "single-file-cli": "^2.38.2"
@@ -26,6 +26,6 @@
     "css-what": "8.1.0"
   },
   "allowScripts": {
-    "re2@1.27.2": true
+    "re2@1.27.3": true
   }
 }
