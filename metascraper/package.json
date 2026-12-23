@@ -21,8 +21,6 @@
     "single-file-cli": "^2.38.2"
   },
   "overrides": {
-    "qs": "6.16.1",
-    "tar": "8.0.2",
     "css-what": "8.1.0"
   },
   "allowScripts": {
