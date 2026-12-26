@@ -10,15 +10,15 @@
   "dependencies": {
     "axios": "^1.23.0",
     "express": "^5.3.0",
-    "metascraper": "^6.0.11",
-    "metascraper-amazon": "^6.0.11",
-    "metascraper-description": "^6.0.11",
-    "metascraper-image": "^6.0.11",
-    "metascraper-title": "^6.0.11",
-    "metascraper-url": "^6.0.11",
+    "metascraper": "^7.0.1",
+    "metascraper-amazon": "^7.0.1",
+    "metascraper-description": "^7.0.1",
+    "metascraper-image": "^7.0.1",
+    "metascraper-title": "^7.0.1",
+    "metascraper-url": "^7.0.1",
     "puppeteer-core": "^26.3.0",
     "sharp": "^0.35.6",
-    "single-file-cli": "^2.38.2"
+    "single-file-cli": "^2.39.0"
   },
   "overrides": {
     "css-what": "8.1.0"
