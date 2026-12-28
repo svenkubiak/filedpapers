@@ -51,7 +51,7 @@ public class ItemsControllerV1 {
             return dataService.findItems(userUid, categoryUid)
                     .map(items -> {
                         String json = JsonUtils.toJson(Map.of("items", items));
-                        String hash = CommonUtils.hexSHA512(json);
+                        String hash = CommonUtils.hexSHA3_512(json);
 
                         if (hash.equals(ifNoneMatch)) {
                             return Response.notModified();
@@ -115,8 +115,6 @@ public class ItemsControllerV1 {
         }
     }
 
-    public record Bulk(List<String> uids, String category) {}
-
     public Response move(Request request, @NotNull @NotEmpty Map<String, String> data) {
         String userUid = request.getAttribute(Const.USER_UID);
         String categoryUid = data.get("category");
@@ -124,4 +122,6 @@ public class ItemsControllerV1 {
 
         return ResultHandler.handle(() -> dataService.moveItem(uid, userUid, categoryUid));
     }
+
+    public record Bulk(List<String> uids, String category) {}
 }
